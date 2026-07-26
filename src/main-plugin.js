@@ -1,6 +1,6 @@
 import { Plugin, PluginSettingTab, Setting } from 'obsidian';
 import { main } from "./main";
-import { insertAtCursor } from './obsidianUtils';
+import { getBestMarkdownLeaf, insertAtCursor } from './obsidianUtils';
 import { runSafely } from './errorHandling';
 
 const DEFAULT_SETTINGS = {
@@ -65,8 +65,15 @@ class ActivityTrackerPlugin extends Plugin {
   insertTimestamp() {
     // TODO: make timestamp configurable (apply to template code as well)
     runSafely(() => {
+      const activeLeaf = getBestMarkdownLeaf();
+      const activeFileBaseName = activeLeaf?.view?.file?.basename;
+      const currentDateString = moment().format("YYYY-MM-DD");
+      const isActiveFileCurrentDailyNote = activeFileBaseName == currentDateString; // TOOD: this check needs to be more robust
+
       const timestamp = moment().format("==HH:mm==");
-      insertAtCursor(timestamp + " ");
+      const datetimestamp = isActiveFileCurrentDailyNote ? timestamp : `{[[${currentDateString}]]} ${timestamp}`; // TODO: generate link from tfile
+
+      insertAtCursor(datetimestamp + " ");
     });
   }
 

@@ -219,7 +219,7 @@ const isMarkdownLeaf = function(leaf) {
   return true;
 }
 
-const getBestMarkdownLeaf = function() {
+export const getBestMarkdownLeaf = function() {
   const leaf = app.workspace.activeLeaf;
   if (isMarkdownLeaf(leaf)) return leaf;
 
@@ -229,8 +229,8 @@ const getBestMarkdownLeaf = function() {
 	return undefined;
 }
 
-export const insertAtCursor = function(text) {
-  const leaf = getBestMarkdownLeaf();
+export const insertAtCursor = function(text, selectedLeaf) {
+  const leaf = selectedLeaf ?? getBestMarkdownLeaf();
   if (!leaf) {
 		new Notice("Cannot insert into non-markdown window");
 	  return;
