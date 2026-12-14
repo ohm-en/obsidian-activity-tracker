@@ -9,7 +9,7 @@ import { replaceLiteralNewlines } from "./stringUtils.js";
 
 // TODO: Make a more appropiate name.
 export const undefined_emoji = String.raw`#Ie`;
-export const undefined_time = String.raw`==00:00==-==00:00==`;
+export const undefined_time = String.raw`==--:--==-==--:--==`;
 
 export const createNewActivity = async function ({
   id,
