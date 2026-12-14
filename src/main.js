@@ -77,11 +77,11 @@ export const main = async function ({
       });
     } else if (Array.isArray(activities)) {
       const previousActivity = activities.at(-1);
-      const timeStart = (useIntervalTracking
+      const timeStart = useIntervalTracking
                          ? moment()
                          : await getInitialActivityMoment({
                            basedOn: previousActivity != undefined ? moment.unix(previousActivity.end_time) : undefined
-                         })).format("X");
+                         });
       
       const newActivity = await createNewActivity({
         id: (Number(previousActivity?.id) || 0) + 1,

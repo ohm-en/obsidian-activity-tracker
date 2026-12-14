@@ -9,7 +9,19 @@ import { replaceLiteralNewlines } from "./stringUtils.js";
 
 // TODO: Make a more appropiate name.
 export const undefined_emoji = String.raw`#Ie`;
-export const undefined_time = String.raw`==--:--==-==--:--==`;
+const undefined_timestamp = String.raw`==--:--==`;
+export const undefined_time = String.raw`${undefined_timestamp}-${undefined_timestamp}`;
+
+const formatTimeRange = function(timeStart, timeStop) {
+  assert(timeStart == undefined || isValidMoment(timeStart), "timeStart must be undefined or a valid moment!");
+  assert(timeStop == undefined || isValidMoment(timeStop), "timeStop must be undefined or a valid moment!");
+
+  const startTimeStamp = timeStart ? `==${timeStart.format("HH:mm")}==` : undefined_timestamp;
+  const endTimeStamp = timeStop ? `==${timeStop.format("HH:mm")}==` : undefined_timestamp;
+
+  const timeRange = `${startTimeStamp}-${endTimeStamp}`;
+  return timeRange;
+}
 
 export const createNewActivity = async function ({
   id,
@@ -42,14 +54,16 @@ export const createNewActivity = async function ({
       : "";
 
   const timeStamp = moment().format("==HH:mm==");
+  const beginTime = isValidMoment(timeStart) ? timeStart.format("X") : timeStart;
+  const endTime = isValidMoment(timeStop) ? timeStop.format("X") : timeStop;
 
   const templateVariableValueMap = {
     emoji: undefined_emoji,
-    time_range: undefined_time,
+    time_range: formatTimeRange(timeStart, isValidMoment(timeStop) ? timeStop : undefined),
     workflow_metadata: String.raw`(⏳ [[${workflow.name}]]) ${formatted_attributes}`,
     id: String.raw`${id}`,
-    begin_time: String.raw`${timeStart}`,
-    end_time: String.raw`${timeStop}`,
+    begin_time: String.raw`${beginTime}`,
+    end_time: String.raw`${endTime}`,
     notes: String.raw`${timeStamp} ${isCursor(0)}`,
     // TODO: Re-implement extra notes
     // extra_notes: String.raw`(?:\n[ \t]{2,}- .*?)*`,
@@ -156,7 +170,7 @@ export const completeOnGoingActivity = async function ({
     const newText = text
       .replace(undefined_emoji, identifier)
       .replace(
-        undefined_time,
+        /==(?:\d\d:\d\d|--:--)==-==--:--==/g,
         `==${beginMoment.format("HH:mm")}==-==${endMoment.format("HH:mm")}==`,
       )
       .replace(config.timeStartPlaceholderTag, beginMoment.format("X"))
