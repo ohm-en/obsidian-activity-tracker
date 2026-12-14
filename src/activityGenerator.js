@@ -64,7 +64,7 @@ export const createNewActivity = async function ({
     id: String.raw`${id}`,
     begin_time: String.raw`${beginTime}`,
     end_time: String.raw`${endTime}`,
-    notes: String.raw`${timeStamp} ${isCursor(0)}`,
+    notes: String.raw`${isCursor(0)}`,
     // TODO: Re-implement extra notes
     // extra_notes: String.raw`(?:\n[ \t]{2,}- .*?)*`,
   };
