@@ -1,4 +1,5 @@
 // TODO: Create proper utils folder
+import { moment } from 'obsidian';
 
 export const assert = function (condition, message = "Assertion failed") {
   if (!condition) {
@@ -15,6 +16,12 @@ export const isMomentWithinAnHour = function (initialMoment) {
   const withinAnHour = oneHourAgoMoment.isBefore(initialMoment) ? true : false;
   return withinAnHour;
 };
+
+export const isValidMoment = function(momentCandidate) {
+  if (!moment.isMoment(momentCandidate)) return false;
+  if (!momentCandidate.isValid()) return false;
+  return true;
+}
 
 export const pipe = function (...fns) {
   return (input) => fns.reduce((acc, fn) => fn(acc), input);

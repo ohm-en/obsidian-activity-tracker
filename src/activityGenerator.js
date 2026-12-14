@@ -1,6 +1,6 @@
 import { isCursor, promptInput, promptSelection } from "./obsidianUtils";
 import { parseTimeline, splitOnFrontMatter } from "./parsing.js";
-import { assert, isMomentWithinAnHour, isNonEmptyString } from "./utils.js";
+import { assert, isMomentWithinAnHour, isNonEmptyString, isValidMoment } from "./utils.js";
 import {
   activityTemplateToRegex,
   replaceVariablesInTemplate,
@@ -73,10 +73,10 @@ export const isIncompleteActivity = function ({
   return false;
 };
 
-export const getActivityMoments = async function ({
+export const getInitialActivityMoment = async function ({
   basedOn: previousActivityEndMoment,
 }) {
-  const previousActivityWithinAnHour = isMomentWithinAnHour(
+  const previousActivityWithinAnHour = previousActivityEndMoment != undefined && isMomentWithinAnHour(
     previousActivityEndMoment,
   );
 
@@ -86,7 +86,7 @@ export const getActivityMoments = async function ({
 
   const isBlankHours = hours.trim() == '';
 
-  const isHoursWithinLastActivity = moment()
+  const isHoursWithinLastActivity = previousActivityEndMoment != undefined && moment()
     .subtract(Number(hours), "hours")
     .isBefore(previousActivityEndMoment);
 
@@ -98,22 +98,24 @@ export const getActivityMoments = async function ({
 
   const isBlankMinutes = minutes?.trim() == '';
 
-  const endMoment = moment();
+  const currentMoment = moment();
 
   const beginMoment = (function () {
-    if (isBlankHours || isBlankMinutes) {
+    if (previousActivityEndMoment == undefined) {
+      // do nothing special
+    } else if (isBlankHours || isBlankMinutes) {
       new Notice("No duration specified, so this will follow the last activity end");
       return previousActivityEndMoment.add(1, "seconds");
     } else if (isHoursWithinLastActivity) {
       new Notice("Last activity ended within inputted hours");
       return previousActivityEndMoment.add(1, "seconds");
     }
-    const begin = moment(endMoment)
+    const begin = moment(currentMoment)
       .subtract(hours, "hours")
       .subtract(minutes, "minutes")
       .subtract(31, "second");
 
-    const isHoursAndMinutesWithinLastActivity = begin.isBefore(
+    const isHoursAndMinutesWithinLastActivity = previousActivityEndMoment && begin.isBefore(
       previousActivityEndMoment,
     );
 
@@ -123,7 +125,18 @@ export const getActivityMoments = async function ({
     }
     return begin;
   })();
+  
+  assert(isValidMoment(beginMoment), "Beginning must be a valid moment!");
+  return beginMoment;
+};
 
+export const getActivityMoments = async function ({
+  basedOn: previousActivityEndMoment,
+}) {
+
+  const beginMoment = await getInitialActivityMoment({ basedOn: previousActivityEndMoment });
+  const endMoment = moment();
+  
   return [beginMoment, endMoment];
 };
 
@@ -134,6 +147,9 @@ export const completeOnGoingActivity = async function ({
   endMoment,
   config,
 }) {
+  assert(isValidMoment(beginMoment), "Begin must be a moment!");
+  assert(isValidMoment(endMoment), "End must be a moment!");
+  
   await dailyNote.process(function (data) {
     const [yaml, text] = splitOnFrontMatter({ from: data });
 

@@ -9,6 +9,7 @@ import {
   createNewActivity,
   getActivityMoments,
   getConfigurationFromDaily,
+  getInitialActivityMoment,
   getTimelineFromDaily,
   isIncompleteActivity,
   promptForIdentifer,
@@ -51,6 +52,7 @@ export const main = async function ({
         incompletedActivities.length <= 1,
         "Failure! More than one activity is marked as incomplete!",
       );
+
       const ongoingActivity = activities.at(-1);
       const previousActivity = activities.at(-2) || {};
 
@@ -75,12 +77,16 @@ export const main = async function ({
       });
     } else if (Array.isArray(activities)) {
       const previousActivity = activities.at(-1);
+      const timeStart = (useIntervalTracking
+                         ? moment()
+                         : await getInitialActivityMoment({
+                           basedOn: previousActivity != undefined ? moment.unix(previousActivity.end_time) : undefined
+                         })).format("X");
+      
       const newActivity = await createNewActivity({
         id: (Number(previousActivity?.id) || 0) + 1,
         workflows,
-        timeStart: useIntervalTracking
-          ? moment().format("X")
-          : config.timeStartPlaceholderTag,
+        timeStart,
         timeStop: config.timeStopPlaceholderTag,
         activityTemplate: config.activity_template,
       });
