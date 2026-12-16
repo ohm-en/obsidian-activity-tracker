@@ -56,6 +56,12 @@ class ActivityTrackerPlugin extends Plugin {
     });
 
     this.addCommand({
+      id: 'track-since-last',
+      name: 'Track Since Last',
+      callback: () => this.trackSinceLast()
+    });
+    
+    this.addCommand({
       id: 'insert-timestamp',
       name: 'Insert Timestamp',
       callback: () => this.insertTimestamp()
@@ -80,13 +86,21 @@ class ActivityTrackerPlugin extends Plugin {
   trackInterval() {
     main({
       dailyNotePathSchema: this.settings.dailyNotePathSchema,
-      useIntervalTracking: true
+      timerMode: "interval"
     });
   }
 
   trackDuration() {
     main({
-      dailyNotePathSchema: this.settings.dailyNotePathSchema
+      dailyNotePathSchema: this.settings.dailyNotePathSchema,
+      timerMode: "duration"
+    });
+  }
+
+  trackSinceLast() {
+    main({
+      dailyNotePathSchema: this.settings.dailyNotePathSchema,
+      timerMode: "sequential"
     });
   }
 

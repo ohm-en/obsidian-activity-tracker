@@ -18,16 +18,18 @@ import { runSafely } from "./errorHandling.js";
 import {
   getDailyNote,
   getWorkflows,
-  spawnUserNotice,
 } from "./obsidianUtils.js";
 import { assert } from "./utils.js";
 
 export const main = async function ({
   dailyNotePathSchema,
-  useIntervalTracking = false,
+  timerMode // 'interval', 'duration', or 'sequential'
 }) {
   return runSafely(async function() {
+    assert(['interval', 'duration', 'sequential'].includes(timerMode), "Invalid timer mode!");
+    
     const dailyNote = await getDailyNote({ dailyNotePathSchema });
+
     const config = await getConfigurationFromDaily({ dailyNote });
     const todaysTimeline = getTimelineFromDaily({
       dailyNote,
@@ -77,11 +79,23 @@ export const main = async function ({
       });
     } else if (Array.isArray(activities)) {
       const previousActivity = activities.at(-1);
-      const timeStart = useIntervalTracking
-                         ? moment()
-                         : await getInitialActivityMoment({
-                           basedOn: previousActivity != undefined ? moment.unix(previousActivity.end_time) : undefined
-                         });
+      
+      const timeStart = await (async function () {
+        switch(timerMode) {
+        case 'interval':
+          return moment();
+        case 'duration':
+          return await getInitialActivityMoment({
+            basedOn: previousActivity != undefined ? moment.unix(previousActivity.end_time) : undefined
+          });
+        case 'sequential':
+          const previousActivityEndMoment = previousActivity != undefined ? moment.unix(previousActivity.end_time) : undefined;
+          assert(previousActivityEndMoment != undefined, "Cannot continue since last activity! No previous activity end time found!");
+          return previousActivityEndMoment.add(1, "seconds");
+        default:
+          throw new Error('Invalid timer mode!');
+        }
+      })();
       
       const newActivity = await createNewActivity({
         id: (Number(previousActivity?.id) || 0) + 1,
