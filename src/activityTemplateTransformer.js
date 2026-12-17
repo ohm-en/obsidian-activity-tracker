@@ -26,8 +26,8 @@ const replaceTemplateVariableWithValue = function (
     "templateVariableKey must be a non-empty string",
   );
   assert(
-    isNonEmptyString(templateVariableValue),
-    "templateVariableValue must be a non-empty string",
+    typeof templateVariableValue === 'string',
+    `templateVariableValue (key: ${templateVariableKey}) must be a string (not ${typeof templateVariableValue})`,
   );
 
   // TODO:: Key should be limited to [A-Za-z0-9_] and therefore should not require escaping.
